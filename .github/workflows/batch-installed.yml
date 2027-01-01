@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Download hash-verified draft installers
+      - name: Check notarized 0.8.63 package downloads
         working-directory: batch-qa
         shell: bash
         env:
