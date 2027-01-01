@@ -1,13 +1,14 @@
-name: HiBro PPTX public updater download verification
+name: HiBro 0.8.63 public updater download verification
 on:
   workflow_dispatch:
   push:
-    branches: [qa/employee-0.8.62-pptx]
+    branches: [qa/employee-0.8.63-phase3]
     paths: ['batch-qa/public-ready.json']
 permissions:
   contents: read
 jobs:
   desktop:
+    if: contains(github.event.head_commit.message, '[published-063]') || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -16,7 +17,7 @@ jobs:
           - { os: macos-15, arch: arm64, suffix: mac-arm64.zip }
           - { os: macos-15-intel, arch: x64, suffix: mac-x64.zip }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,9 +30,15 @@ jobs:
           SUFFIX: ${{ matrix.suffix }}
         run: |
           set -eu
-          gh release download v0.8.61 -R sungyoon-j/hibro-office-downloads -p "HiBro-Office-0.8.61-$SUFFIX" -p SHA256SUMS.txt
+          gh release download v0.8.62 -R sungyoon-j/hibro-office-downloads -p "HiBro-Office-0.8.62-$SUFFIX" -p SHA256SUMS.txt
           mv SHA256SUMS.txt office-SHA256SUMS.txt
-          gh release download v0.8.61 -R sungyoon-j/hibro-slides-downloads -p "HiBro-Slides-0.8.61-$SUFFIX" -p SHA256SUMS.txt
+          gh release download v0.8.61 -R sungyoon-j/hibro-hangul-downloads -p "HiBro-Hangul-0.8.61-$SUFFIX" -p SHA256SUMS.txt
+          mv SHA256SUMS.txt hangul-SHA256SUMS.txt
+          gh release download v0.8.61 -R sungyoon-j/hibro-write-downloads -p "HiBro-Write-0.8.61-$SUFFIX" -p SHA256SUMS.txt
+          mv SHA256SUMS.txt write-SHA256SUMS.txt
+          gh release download v0.8.61 -R sungyoon-j/hibro-sheets-downloads -p "HiBro-Sheets-0.8.61-$SUFFIX" -p SHA256SUMS.txt
+          mv SHA256SUMS.txt sheets-SHA256SUMS.txt
+          gh release download v0.8.62 -R sungyoon-j/hibro-slides-downloads -p "HiBro-Slides-0.8.62-$SUFFIX" -p SHA256SUMS.txt
           mv SHA256SUMS.txt slides-SHA256SUMS.txt
       - name: Real predecessor downloads its own public update
         working-directory: batch-qa

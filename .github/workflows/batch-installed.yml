@@ -1,4 +1,4 @@
-name: HiBro PPTX installed backend verification
+name: HiBro 0.8.63 installed backend verification
 on:
   workflow_dispatch:
     inputs:
@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [qa/employee-0.8.62-pptx]
+    branches: [qa/employee-0.8.63-phase3]
     paths: ['.github/workflows/batch-installed.yml', 'batch-qa/**', '!batch-qa/public-ready.json']
 permissions:
   contents: write
@@ -16,9 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON((inputs.windows_only || contains(github.event.head_commit.message, '[windows-only]')) && '[{"os":"windows-2022","arch":"x64","suffix":"win-x64.exe"}]' || '[{"os":"windows-2022","arch":"x64","suffix":"win-x64.exe"},{"os":"macos-15","arch":"arm64","suffix":"mac-arm64.dmg"},{"os":"macos-15-intel","arch":"x64","suffix":"mac-x64.dmg"}]') }}
+        include: ${{ fromJSON((inputs.windows_only || contains(github.event.head_commit.message, '[windows-only]')) && '[{"os":"windows-2022","arch":"x64","suffix":"win-x64.exe"}]' || contains(github.event.head_commit.message, '[mac-only]') && '[{"os":"macos-15","arch":"arm64","suffix":"mac-arm64.dmg"},{"os":"macos-15-intel","arch":"x64","suffix":"mac-x64.dmg"}]' || '[{"os":"windows-2022","arch":"x64","suffix":"win-x64.exe"},{"os":"macos-15","arch":"arm64","suffix":"mac-arm64.dmg"},{"os":"macos-15-intel","arch":"x64","suffix":"mac-x64.dmg"}]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,8 +31,11 @@ jobs:
           SUFFIX: ${{ matrix.suffix }}
         run: |
           set -eu
-          gh release download batch-0.8.62-pptx-qa -R "$GITHUB_REPOSITORY" -p "*-0.8.62-$SUFFIX" -p SHA256SUMS.txt
+          gh release download batch-0.8.63-phase3-qa -R "$GITHUB_REPOSITORY" -p "*-0.8.63-$SUFFIX" -p SHA256SUMS.txt
           cp SHA256SUMS.txt office-SHA256SUMS.txt
+          cp SHA256SUMS.txt hangul-SHA256SUMS.txt
+          cp SHA256SUMS.txt write-SHA256SUMS.txt
+          cp SHA256SUMS.txt sheets-SHA256SUMS.txt
           cp SHA256SUMS.txt slides-SHA256SUMS.txt
       - name: Actual installer and installed Python physical roundtrip tests
         working-directory: batch-qa

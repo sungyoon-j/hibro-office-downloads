@@ -23,9 +23,22 @@ class DocumentCompareTests(unittest.TestCase):
    next_content=server.import_doc(raw);server.export_doc({'kind':'document','title':'재열기','content':next_content},p);self.assertEqual(len(Document(p).element.xpath('.//w:ins')),3)
  def test_unchanged_document_has_no_synthetic_revisions(self):
   c=content('변경 없음');r=compare_documents(c,c);self.assertEqual(r['summary'],{'insertions':0,'deletions':0,'paragraphs':0});self.assertNotIn('data-word-revision=',r['content']['html'])
- def test_structure_and_existing_review_records_are_refused_without_mutation(self):
-  a=content('원본');b=content('수정');b['html']+='<p>새 문단</p>'
-  with self.assertRaisesRegex(ValueError,'구성이 다른'):compare_documents(a,b)
+ def test_paragraph_alignment_and_protected_table_and_review_records(self):
+  a=content('원본');b=content('수정')
+  malformed=deepcopy(b);malformed['html']+='<p>새 문단</p>'
+  with tempfile.TemporaryDirectory() as temp:
+   with self.assertRaisesRegex(ValueError,'일치하는 본문|구성이 다른'):
+    invalid=compare_documents(a,malformed)
+    server.export_doc({'kind':'document','title':'비교','content':invalid['content']},Path(temp)/'bad.docx')
+  b['html']=b['html'].replace('</section>','<p>새 문단</p></section>')
+  old,new=deepcopy(a),deepcopy(b);result=compare_documents(a,b)
+  self.assertEqual((a,b),(old,new));self.assertEqual(result['summary'],{'insertions':2,'deletions':1,'paragraphs':2})
+  self.assertIn('새 문단',result['content']['html'])
+  with tempfile.TemporaryDirectory() as temp:
+   f=Path(temp)/'added.docx';server.export_doc({'kind':'document','title':'비교','content':result['content']},f)
+   doc=Document(f);self.assertIn('새 문단',doc.element.xpath('.//w:ins//w:t/text()'));self.assertEqual(len(doc.tables),1)
+  b=content('수정');b['html']=b['html'].replace('</section>','<table><tr><td><p>새 표</p></td></tr></table></section>')
+  with self.assertRaisesRegex(ValueError,'복합 개체|구성이 다른'):compare_documents(a,b)
   b=content('수정');b['comments']=[{'id':'1','text':'검토'}]
   with self.assertRaisesRegex(ValueError,'기존 변경 기록'):compare_documents(a,b)
 

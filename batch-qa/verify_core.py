@@ -121,6 +121,20 @@ for cycle in range(1, 4):
 # Extra acceptance checks run against this installed runtime/source only.
 import unittest
 sys.path.insert(0,str(Path(__file__).parent/'checks'))
+# Ensure an otherwise empty destination survives two native workbook roundtrips.
+from openpyxl import Workbook
+spark_project=server.import_project('trend.xlsx',pack(Workbook()),persist=False)
+trend=spark_project['content']['sheets'][0]
+trend['cells']={'A1':{'raw':100},'A2':{'raw':250},'A3':{'raw':150},'B1':{'raw':'=RATE_TEST(A1,2)'}}
+trend['functions']=[{'name':'RATE_TEST','formula':'_xlfn.LAMBDA(_xlpm.qty,_xlpm.price,_xlpm.qty*_xlpm.price)'}]
+trend['sparks']=[{'cell':'E2','range':'A1:A3'}]
+for cycle in range(2):
+    data=server.export_project(spark_project,'xlsx')[0]
+    assert load_workbook(io.BytesIO(data),data_only=True).active['B1'].value==200
+    spark_project=server.import_project('trend.xlsx',data,persist=False)
+    trend=spark_project['content']['sheets'][0]
+    assert trend['sparks'][0]['cell']=='E2' and trend['sparks'][0]['range']=='A1:A3'
+
 loader=unittest.TestLoader();batch=unittest.TestSuite()
 for name in ['test_document_review','test_document_compare','test_document_notes',
              'test_document_shapes','test_document_section_bands','test_sheet_large',
@@ -130,7 +144,7 @@ acceptance=unittest.TextTestRunner(stream=sys.stderr,verbosity=2).run(batch)
 assert acceptance.wasSuccessful(), 'Installed batch acceptance failed'
 print(json.dumps({'passed':True, 'execution':'installed native Python and shipped resources; no UI automation',
                   'resourceHashesDigest':hashlib.sha256(json.dumps(manifest['files'],sort_keys=True).encode()).hexdigest(),
-                  'resourceHashesMatched':len(manifest['files']), 'pptxFieldsGeometryLargeFileTestsPassed':True, 'batchAcceptanceTests':acceptance.testsRun, 'batchAcceptancePassed':True, 'wordCycles':3, 'sheetCycles':3,
+                  'resourceHashesMatched':len(manifest['files']), 'trendAndFunctionCycles':2, 'pptxFieldsGeometryLargeFileTestsPassed':True, 'batchAcceptanceTests':acceptance.testsRun, 'batchAcceptancePassed':True, 'wordCycles':3, 'sheetCycles':3,
                   'actualExcelGoldenCases':len(golden['formulasAndValues']), 'actualExcelGoldenCycles':3,
                   'wordTextImageOrderAndImageBytes':True, 'formulaStringsAndCachedTypes':True,
                   'externalRecalculationRequired':False, 'finalValues':expected_values}))

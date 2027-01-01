@@ -81,7 +81,20 @@ class GeometryTests(unittest.TestCase):
   raw=bytes_of(fixture());m=server.import_slides(raw);g=m['slides'][0]['items'][0]['geometry'];g['paths'][0]['commands'][0][1]='<script>'
   with self.assertRaises(ValueError):server.validate_project({'kind':'slides','content':m})
   p=fixture();timing=OxmlElement('p:timing');p.slides[0]._element.append(timing)
-  with self.assertRaisesRegex(ValueError,'애니메이션'):inspect_editable(bytes_of(p),'pptx')
+  target=OxmlElement('p:spTgt');target.set('spid',str(p.slides[0].shapes[0].shape_id))
+  for tag in ['tnLst','par','cTn','childTnLst','anim','cBhvr','tgtEl']:
+   parent=timing;timing=OxmlElement('p:'+tag);parent.append(timing)
+  timing.append(target)
+  raw=bytes_of(p);inspect_editable(raw,'pptx');m=server.import_slides(raw)
+  m['slides'][0]['items'][0]['x']+=5
+  out=self.export(m);opened=Presentation(io.BytesIO(out))
+  self.assertEqual(opened.slides[0]._element.find('.//'+P+'spTgt').get('spid'),target.get('spid'))
+  from slide_preservation import _verify_effects
+  original=opened.slides[0]._element;changed=deepcopy(original)
+  changed.find('.//'+P+'spTgt').set('spid','888')
+  with self.assertRaisesRegex(ValueError,'애니메이션'):_verify_effects(original,changed)
+  changed=deepcopy(original);changed.find('.//'+P+'cNvPr[@id="'+target.get('spid')+'"]').set('id','888')
+  with self.assertRaisesRegex(ValueError,'대상'):_verify_effects(original,changed)
  def test_group_duplicate_updates_connector_local_shape_references(self):
   p=Presentation();s=p.slides.add_slide(p.slide_layouts[6]);g=s.shapes.add_group_shape();a=g.shapes.add_shape(MSO_SHAPE.OVAL,Pt(10),Pt(10),Pt(50),Pt(50));b=g.shapes.add_shape(MSO_SHAPE.DIAMOND,Pt(120),Pt(20),Pt(50),Pt(50));c=g.shapes.add_connector(MSO_CONNECTOR.STRAIGHT,Pt(60),Pt(35),Pt(120),Pt(45))
   props=c._element.find(P+'nvCxnSpPr/'+P+'cNvCxnSpPr')
