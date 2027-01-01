@@ -1,10 +1,16 @@
 {
-  "version": "0.8.62",
+  "version": "0.8.63",
   "products": [
     "office",
+    "hangul",
+    "write",
+    "sheets",
     "slides"
   ],
   "published": true,
-  "installedRun": 45347181526,
-  "scope": "PPTX groups, shapes, fields and large-file opening"
+  "installedRuns": [
+    53093745729,
+    53094696968
+  ],
+  "scope": "Three-stage office editing and compatibility improvements"
 }
